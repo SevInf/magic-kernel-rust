@@ -32,9 +32,9 @@ impl Kernel1D {
 
     pub fn apply_horizontal(&self, src: &ImageF64, dst: &mut ImageF64) {
         let channels = src.channels() as usize;
-        for y in 0..src.height() {
+
+        dst.for_each_row_mut(|y, dst_row| {
             let src_row = src.row(y);
-            let dst_row = dst.row_mut(y);
             for (out_x, dst_px) in dst_row.chunks_exact_mut(channels).enumerate() {
                 let weights = &self.weights_map[out_x];
                 for (channel, dst_value) in dst_px.iter_mut().enumerate() {
@@ -44,19 +44,18 @@ impl Kernel1D {
                         .sum();
                 }
             }
-        }
+        });
     }
 
     pub fn apply_vertical(&self, src: &ImageF64, dst: &mut ImageF64) {
-        for out_y in 0..self.number_out {
-            let dst_row = dst.row_mut(out_y);
+        dst.for_each_row_mut(|out_y, dst_row| {
             for &(in_y, w) in &self.weights_map[out_y as usize] {
                 let src_row = src.row(in_y);
                 for (src_value, dst_value) in src_row.iter().zip(dst_row.iter_mut()) {
                     *dst_value += w * src_value
                 }
             }
-        }
+        });
     }
 }
 

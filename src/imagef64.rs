@@ -54,10 +54,23 @@ impl ImageF64 {
         &self.buffer[start..start + size]
     }
 
-    pub(crate) fn row_mut(&mut self, y: u32) -> &mut [f64] {
+    pub(crate) fn for_each_row_mut(&mut self, func: impl Fn(u32, &mut [f64]) + Sync + Send) {
         let size = self.row_size as usize;
-        let start = y as usize * size;
-        &mut self.buffer[start..start + size]
+        #[cfg(feature = "rayon")]
+        {
+            use rayon::prelude::*;
+            self.buffer
+                .par_chunks_mut(size)
+                .enumerate()
+                .for_each(|(y, row)| func(y as u32, row));
+        }
+        #[cfg(not(feature = "rayon"))]
+        {
+            self.buffer
+                .chunks_mut(size)
+                .enumerate()
+                .for_each(|(y, row)| func(y as u32, row));
+        }
     }
 
     fn buffer_index(&self, (channel, x, y): (u8, u32, u32)) -> usize {

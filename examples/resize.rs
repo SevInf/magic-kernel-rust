@@ -1,4 +1,4 @@
-use image::{codecs::jpeg::JpegEncoder, DynamicImage, ImageReader, Rgb32FImage, RgbImage};
+use image::{codecs::jpeg::JpegEncoder, DynamicImage, ImageReader, RgbImage};
 use magic_kernel::{magic_resize, ImageF64, Version};
 
 pub fn main() {
@@ -16,15 +16,15 @@ pub fn main() {
 }
 
 fn convert_from_image_rs(image: DynamicImage) -> ImageF64 {
-    let img_f32 = image.to_rgb32f();
-    let samples_layout = img_f32.sample_layout();
-    let data = img_f32.into_raw();
+    let rgb = image.into_rgb8();
+    let (width, height) = rgb.dimensions();
+    let data = rgb.into_raw();
 
     ImageF64::new(
-        data.into_iter().map(|val| val as f64).collect(),
-        samples_layout.channels,
-        samples_layout.width,
-        samples_layout.height,
+        data.into_iter().map(|val| val as f64 / 255.0).collect(),
+        3,
+        width,
+        height,
     )
 }
 
@@ -32,13 +32,10 @@ fn convert_to_image_rs(image: ImageF64) -> RgbImage {
     let width = image.width();
     let height = image.height();
     let buffer: Vec<_> = image.into();
+    let data = buffer
+        .into_iter()
+        .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+        .collect();
 
-    let f32_image = Rgb32FImage::from_vec(
-        width,
-        height,
-        buffer.into_iter().map(|x| x as f32).collect(),
-    )
-    .unwrap();
-
-    DynamicImage::ImageRgb32F(f32_image).to_rgb8()
+    RgbImage::from_vec(width, height, data).unwrap()
 }

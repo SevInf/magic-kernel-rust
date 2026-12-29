@@ -18,7 +18,7 @@ pub fn main() {
 fn convert_from_image_rs(image: DynamicImage) -> ImageF64 {
     let img_f32 = image.to_rgb32f();
     let samples_layout = img_f32.sample_layout();
-    let data = img_f32.to_vec();
+    let data = img_f32.into_raw();
 
     ImageF64::new(
         data.into_iter().map(|val| val as f64).collect(),

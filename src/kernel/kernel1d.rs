@@ -1,13 +1,9 @@
 use super::KernelDefinition;
-
-pub(crate) trait ApplicationTarget {
-    fn read(&self, n: u32) -> f64;
-    fn write(&mut self, n: u32, value: f64);
-}
+use crate::ImageF64;
 
 pub(crate) struct Kernel1D {
     pub number_out: u32,
-    // map from "in" point to ("out" point, weight);
+    // map from "out" point to ("in" point, weight);
     weights_map: Vec<Vec<(u32, f64)>>,
 }
 
@@ -34,13 +30,32 @@ impl Kernel1D {
         }
     }
 
-    pub fn apply_to<T: ApplicationTarget>(&self, direction: &mut T) {
-        for out in 0..self.number_out {
-            let weights = &self.weights_map[out as usize];
+    pub fn apply_horizontal(&self, src: &ImageF64, dst: &mut ImageF64) {
+        let channels = src.channels() as usize;
+        for y in 0..src.height() {
+            let src_row = src.row(y);
+            let dst_row = dst.row_mut(y);
+            for (out_x, dst_px) in dst_row.chunks_exact_mut(channels).enumerate() {
+                let weights = &self.weights_map[out_x];
+                for (channel, dst_value) in dst_px.iter_mut().enumerate() {
+                    *dst_value = weights
+                        .iter()
+                        .map(|&(in_x, w)| src_row[in_x as usize * channels + channel] * w)
+                        .sum();
+                }
+            }
+        }
+    }
 
-            let sum: f64 = weights.iter().map(|(n, w)| direction.read(*n) * (*w)).sum();
-
-            direction.write(out, sum)
+    pub fn apply_vertical(&self, src: &ImageF64, dst: &mut ImageF64) {
+        for out_y in 0..self.number_out {
+            let dst_row = dst.row_mut(out_y);
+            for &(in_y, w) in &self.weights_map[out_y as usize] {
+                let src_row = src.row(in_y);
+                for (src_value, dst_value) in src_row.iter().zip(dst_row.iter_mut()) {
+                    *dst_value += w * src_value
+                }
+            }
         }
     }
 }

@@ -1,6 +1,4 @@
-use image::{
-    codecs::jpeg::JpegEncoder, io::Reader as ImageReader, DynamicImage, Rgb32FImage, RgbImage,
-};
+use image::{codecs::jpeg::JpegEncoder, DynamicImage, ImageReader, Rgb32FImage, RgbImage};
 use magic_kernel::{magic_resize, ImageF64, Version};
 
 pub fn main() {
